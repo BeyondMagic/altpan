@@ -17,11 +17,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     addCurrentBtn: document.getElementById("add-current-btn"),
     forceVisualToggle: document.getElementById("force-visual-toggle"),
     debugToggle: document.getElementById("debug-toggle"),
-    siteStatusPill: document.getElementById("site-status-pill"),
-    siteStatusText: document.getElementById("site-status-text"),
-    saveStatus: document.getElementById("save-status"),
-    experimentDesc: document.getElementById("experiment-desc"),
-    experimentStatusBadge: document.getElementById("experiment-status-badge"),
+    experimentStatus: document.getElementById("experiment-status"),
     experimentHelp: document.getElementById("experiment-help")
   };
 
@@ -54,41 +50,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     return "Normal";
   }
 
-  function updateStatusPill(enabled, isExcluded) {
-    elements.siteStatusPill.className = "status-pill";
-    if (!enabled) {
-      elements.siteStatusPill.classList.add("status-disabled");
-      elements.siteStatusText.textContent = "Disabled";
-    } else if (isExcluded) {
-      elements.siteStatusPill.classList.add("status-excluded");
-      elements.siteStatusText.textContent = "Excluded";
-    } else {
-      elements.siteStatusPill.classList.add("status-active");
-      elements.siteStatusText.textContent = currentHostname ? "Active" : "Ready";
-    }
+  function setExperiment(ok) {
+    elements.experimentStatus.classList.toggle("off", !ok);
+    elements.experimentStatus.lastElementChild.textContent = ok ? "Ready" : "Off";
+    elements.experimentHelp.hidden = ok;
   }
 
   async function checkExperimentStatus() {
     try {
       const res = await browser.runtime.sendMessage({ type: "altpan:check_status" });
-      elements.experimentStatusBadge.className = "badge-value";
-
-      if (res && res.available) {
-        elements.experimentStatusBadge.textContent = "Active";
-        elements.experimentStatusBadge.classList.add("badge-connected");
-        elements.experimentDesc.textContent = "Built-in APZ visual viewport pan ready";
-        elements.experimentHelp.style.display = "none";
-      } else {
-        elements.experimentStatusBadge.textContent = "Disabled";
-        elements.experimentStatusBadge.classList.add("badge-offline");
-        elements.experimentDesc.textContent = "Required for pinch-zoom visual pan";
-        elements.experimentHelp.style.display = "flex";
-      }
+      setExperiment(!!(res && res.available));
     } catch {
-      elements.experimentStatusBadge.textContent = "Disabled";
-      elements.experimentStatusBadge.classList.add("badge-offline");
-      elements.experimentDesc.textContent = "Required for pinch-zoom visual pan";
-      elements.experimentHelp.style.display = "flex";
+      setExperiment(false);
     }
   }
 
@@ -119,6 +92,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  function paintRange(input) {
+    const pct = ((input.value - input.min) / (input.max - input.min)) * 100;
+    input.style.setProperty("--p", `calc(12px + (100% - 24px) * ${pct / 100})`);
+  }
+
+  function setToolbarIcon(enabled) {
+    const prefix = enabled ? "icon" : "icon-off";
+    const path = {};
+    for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/${prefix}-${size}.png`);
+    try { browser.action.setIcon({ path }); } catch {}
+  }
+
+  function syncUi() {
+    document.body.classList.toggle("on", elements.enableToggle.checked);
+    setToolbarIcon(elements.enableToggle.checked);
+    document.getElementById("panels").inert = !elements.enableToggle.checked;
+    elements.frictionContainer.classList.toggle("disabled", !elements.momentumToggle.checked);
+    paintRange(elements.sensitivitySlider);
+    paintRange(elements.frictionSlider);
+  }
+
   async function loadSettings() {
     await loadCurrentTabHost();
     const storage = getStorage();
@@ -130,7 +124,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     elements.modifierSelect.value = merged.modifierKey;
     elements.pinchZoomSelect.value = merged.pinchZoomModifier;
     elements.sensitivitySlider.value = merged.sensitivity;
-    elements.sensitivityValue.textContent = Number(merged.sensitivity).toFixed(1) + "x";
+    elements.sensitivityValue.textContent = Number(merged.sensitivity).toFixed(1) + "×";
 
     elements.momentumToggle.checked = merged.momentumEnabled;
     elements.frictionSlider.value = merged.friction;
@@ -146,9 +140,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     elements.forceVisualToggle.checked = !!merged.forceVisualPan;
     elements.debugToggle.checked = !!merged.debugMode;
 
-    const excluded = isHostExcluded(currentHostname, merged.blacklist || []);
-    updateStatusPill(merged.enabled, excluded);
+    syncUi();
 
+    dropdowns.forEach((refresh) => refresh());
     await checkExperimentStatus();
   }
 
@@ -169,17 +163,124 @@ document.addEventListener("DOMContentLoaded", async () => {
     const storage = getStorage();
     await storage.set(settings);
 
-    const excluded = isHostExcluded(currentHostname, list);
-    updateStatusPill(settings.enabled, excluded);
-
-    elements.saveStatus.textContent = "Saved";
-    elements.saveStatus.classList.add("saved");
-    if (saveTimeout) clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(() => {
-      elements.saveStatus.textContent = "Settings saved automatically";
-      elements.saveStatus.classList.remove("saved");
-    }, 1200);
+    syncUi();
   }
+
+  // --- Tabs ---
+  const tabs = Array.from(document.querySelectorAll(".tab"));
+  function selectTab(tab) {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      selectTab(next);
+      next.focus();
+    });
+  });
+
+  // --- Custom dropdowns (wrap hidden native <select>) ---
+  const dropdowns = [];
+  function enhanceSelect(select) {
+    const wrap = document.createElement("div");
+    wrap.className = "dd";
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "dd-trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    const label = document.createElement("span");
+    const chev = document.createElement("span");
+    chev.className = "dd-chevron";
+    chev.setAttribute("aria-hidden", "true");
+    trigger.append(label, chev);
+    const list = document.createElement("ul");
+    list.className = "dd-list";
+    list.setAttribute("role", "listbox");
+    list.hidden = true;
+    const titleEl = document.querySelector(`label[for="${select.id}"]`);
+    if (titleEl) {
+      list.setAttribute("aria-label", titleEl.textContent);
+      titleEl.addEventListener("click", (e) => { e.preventDefault(); trigger.focus(); });
+    }
+
+    const items = Array.from(select.options).map((opt) => {
+      const li = document.createElement("li");
+      li.className = "dd-option";
+      li.setAttribute("role", "option");
+      li.dataset.value = opt.value;
+      li.textContent = opt.textContent;
+      list.appendChild(li);
+      return li;
+    });
+
+    let activeIdx = 0;
+    function setActive(i) {
+      activeIdx = (i + items.length) % items.length;
+      items.forEach((li, n) => li.classList.toggle("active", n === activeIdx));
+    }
+    function refresh() {
+      const idx = Math.max(0, select.selectedIndex);
+      label.textContent = select.options[idx].textContent;
+      items.forEach((li, n) => li.setAttribute("aria-selected", String(n === idx)));
+    }
+    function open() {
+      wrap.classList.add("open");
+      list.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      setActive(Math.max(0, select.selectedIndex));
+    }
+    function close() {
+      wrap.classList.remove("open");
+      list.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+    }
+    function choose(i) {
+      select.selectedIndex = i;
+      refresh();
+      close();
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    trigger.addEventListener("click", () => (list.hidden ? open() : close()));
+    items.forEach((li, n) => {
+      li.addEventListener("mouseenter", () => setActive(n));
+      li.addEventListener("click", () => { choose(n); trigger.focus(); });
+    });
+    trigger.addEventListener("keydown", (e) => {
+      const isOpen = !list.hidden;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!isOpen) open();
+        else setActive(activeIdx + (e.key === "ArrowDown" ? 1 : -1));
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (isOpen) choose(activeIdx); else open();
+      } else if (e.key === "Escape" && isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      } else if (e.key === "Tab") {
+        close();
+      }
+    });
+    document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) close(); });
+
+    wrap.append(trigger, list);
+    select.after(wrap);
+    refresh();
+    dropdowns.push(refresh);
+  }
+  enhanceSelect(elements.modifierSelect);
+  enhanceSelect(elements.pinchZoomSelect);
 
   // --- Event Listeners ---
 
@@ -188,7 +289,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   elements.pinchZoomSelect.addEventListener("change", saveSettings);
 
   elements.sensitivitySlider.addEventListener("input", (e) => {
-    elements.sensitivityValue.textContent = Number(e.target.value).toFixed(1) + "x";
+    elements.sensitivityValue.textContent = Number(e.target.value).toFixed(1) + "×";
     saveSettings();
   });
 
