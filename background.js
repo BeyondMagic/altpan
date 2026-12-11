@@ -56,13 +56,18 @@ async function initializeSettings() {
 }
 
 function updateBadge(enabled) {
-  if (enabled) {
-    browser.action.setBadgeText({ text: "" });
-  } else {
-    browser.action.setBadgeText({ text: "OFF" });
-    browser.action.setBadgeBackgroundColor({ color: "#64748b" });
-  }
+  const prefix = enabled ? "icon" : "icon-off";
+  const path = {};
+  for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/${prefix}-${size}.png`);
+  browser.action.setIcon({ path });
+  browser.action.setBadgeText({ text: "" });
 }
+
+// Re-apply the icon every time the background script wakes up.
+getStorage()
+  .then((storage) => storage.get("enabled"))
+  .then((s) => updateBadge(s.enabled !== false))
+  .catch(() => {});
 
 browser.runtime.onInstalled.addListener(() => {
   initializeSettings();
