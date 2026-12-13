@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST_PATH = ROOT / "manifest.json"
-POPUP_HTML_PATH = ROOT / "popup" / "popup.html"
+POPUP_HTML_PATH = ROOT / "src" / "popup" / "index.html"
 
 FIELD_SEP = "\x1f"
 RECORD_SEP = "\x1e"

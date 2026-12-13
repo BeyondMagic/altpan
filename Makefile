@@ -2,10 +2,6 @@ XPI := altpan.xpi
 ADDON_ID := altpan@terra.local
 PROFILE_DIR ?= $(firstword $(wildcard $(HOME)/.config/mozilla/firefox/*.default-nightly $(HOME)/.mozilla/firefox/*.default-nightly))
 
-JS_FILES := content.js background.js experiment/api.js experiment/AltPanActorParent.sys.mjs experiment/AltPanActorChild.sys.mjs popup/popup.js
-JSON_FILES := manifest.json experiment/schema.json
-SRC_FILES := manifest.json background.js content.js $(wildcard experiment/* popup/* icons/*)
-
 .PHONY: all build check install uninstall clean
 
 all: $(XPI)
@@ -13,12 +9,13 @@ all: $(XPI)
 build: $(XPI)
 
 check:
-	@for f in $(JS_FILES); do node --check "$$f"; done
-	@python3 -c "import json; [json.load(open(f)) for f in '$(JSON_FILES)'.split()]; print('JSON OK')"
+	bun run check
+	bun test
 
-$(XPI): $(SRC_FILES)
+$(XPI):
+	bun run build
 	@rm -f $(XPI)
-	zip -r $(XPI) manifest.json background.js content.js experiment/ popup/ icons/
+	cd dist && zip -r ../$(XPI) .
 
 install: $(XPI)
 	@if [ -z "$(PROFILE_DIR)" ] || [ ! -d "$(PROFILE_DIR)" ]; then \
@@ -36,4 +33,4 @@ uninstall:
 	fi
 
 clean:
-	rm -f $(XPI)
+	rm -rf $(XPI) dist
