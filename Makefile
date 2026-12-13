@@ -2,7 +2,7 @@ XPI := altpan.xpi
 ADDON_ID := altpan@terra.local
 PROFILE_DIR ?= $(firstword $(wildcard $(HOME)/.config/mozilla/firefox/*.default-nightly $(HOME)/.mozilla/firefox/*.default-nightly))
 
-.PHONY: all build check install uninstall clean
+.PHONY: all build $(XPI) check install uninstall clean
 
 all: $(XPI)
 
