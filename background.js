@@ -55,12 +55,34 @@ async function initializeSettings() {
   }
 }
 
+let iconEnabled = true
+let iconOnDarkToolbar = false
+
 function updateBadge(enabled) {
-  const prefix = enabled ? "icon" : "icon-off";
-  const path = {};
-  for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/${prefix}-${size}.png`);
-  browser.action.setIcon({ path });
-  browser.action.setBadgeText({ text: "" });
+  if (enabled !== undefined) iconEnabled = enabled
+  const state = iconEnabled ? "open" : "closed"
+  const tone = iconOnDarkToolbar ? "light" : "dark" // glyph colour contrasts the toolbar
+  const path = {}
+  for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/icon-${state}-${tone}-${size}.png`)
+  browser.action.setIcon({ path })
+  browser.action.setBadgeText({ text: "" })
+}
+
+function isDarkColor(v) {
+  const rgb = toRgb(v)
+  if (!rgb) return false
+  const [r, g, bl] = rgb.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * bl < 0.4
+}
+
+function syncIconTone(theme) {
+  const c = theme && theme.colors
+  const bg = c && (c.toolbar || c.frame)
+  const dark = bg ? isDarkColor(bg) : false
+  if (dark !== iconOnDarkToolbar) {
+    iconOnDarkToolbar = dark
+    updateBadge()
+  }
 }
 
 // Re-apply the icon every time the background script wakes up.
@@ -145,3 +167,75 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     });
   }
 });
+
+// --- Popup frame sync ---------------------------------------------------
+// Firefox paints the popup's outer frame from the theme's `popup` and
+// `popup_border` colours, which adaptive-theme add-ons don't update. On every
+// theme change we re-apply the active theme with those two keys matched to the
+// toolbar, so the frame follows along.
+function toRgb(v) {
+  if (Array.isArray(v)) return v.slice(0, 3)
+  const s = document.createElement("span")
+  s.style.color = v
+  document.documentElement.append(s)
+  const m = getComputedStyle(s).color.match(/[\d.]+/g)
+  s.remove()
+  return m ? m.slice(0, 3).map(Number) : null
+}
+
+const SECOND_PASS_DELAY_MS = 100 // lower = quicker frame repaint
+let secondPassTimer = null
+
+function frameColors(theme) {
+  const c = theme && theme.colors
+  const bg = c && (c.toolbar || c.frame)
+  const fg = c && (c.toolbar_text || c.tab_text)
+  if (!bg || !fg) return null
+  const rgb = toRgb(bg)
+  const ink = toRgb(fg)
+  if (!rgb || !ink) return null
+  return {
+    popup: `rgb(${rgb.join(",")})`,
+    popup_text: `rgb(${ink.join(",")})`,
+    borderA: `rgba(${ink.join(",")},0.2)`,
+    borderB: `rgba(${ink.join(",")},0.21)`,
+  }
+}
+
+function applyFrame(theme, windowId, f, border) {
+  const next = {
+    ...theme,
+    colors: { ...theme.colors, popup: f.popup, popup_text: f.popup_text, popup_border: border },
+  }
+  return windowId !== undefined ? browser.theme.update(windowId, next) : browser.theme.update(next)
+}
+
+function syncPopupFrame({ theme, windowId }) {
+  try {
+    const f = frameColors(theme)
+    if (!f) return
+    const c = theme.colors
+    if (c.popup === f.popup && (c.popup_border === f.borderA || c.popup_border === f.borderB)) return // loop guard
+    applyFrame(theme, windowId, f, f.borderA)
+    // Firefox repaints an open popup's frame only on a later theme apply, so
+    // re-apply the *latest* theme (never a stale one) shortly afterwards.
+    clearTimeout(secondPassTimer)
+    secondPassTimer = setTimeout(async () => {
+      try {
+        const latest = await (windowId !== undefined ? browser.theme.getCurrent(windowId) : browser.theme.getCurrent())
+        const lf = frameColors(latest)
+        if (lf) await applyFrame(latest, windowId, lf, lf.borderB)
+      } catch (e) {
+        console.warn("[AltPan] popup frame second pass failed:", e)
+      }
+    }, SECOND_PASS_DELAY_MS)
+  } catch (e) {
+    console.warn("[AltPan] popup frame sync failed:", e)
+  }
+}
+
+if (browser.theme && browser.theme.onUpdated) {
+  browser.theme.onUpdated.addListener(syncPopupFrame)
+  browser.theme.onUpdated.addListener(({ theme }) => syncIconTone(theme))
+  browser.theme.getCurrent().then((theme) => { syncIconTone(theme); syncPopupFrame({ theme }) })
+}
