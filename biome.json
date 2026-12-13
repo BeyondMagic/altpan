@@ -14,5 +14,5 @@
 	},
 	"formatter": { "indentStyle": "tab", "lineWidth": 100 },
 	"javascript": { "formatter": { "quoteStyle": "double", "semicolons": "asNeeded" } },
-	"linter": { "enabled": true, "rules": { "recommended": true } }
+	"linter": { "enabled": true, "rules": { "preset": "recommended" } }
 }
