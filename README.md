@@ -1,6 +1,9 @@
 <p align="center">
   <a href="https://github.com/BeyondMagic/altpan">
-    <img alt="AltPan Logo" src="icons/icon-128.png" width="96">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="icons/icon-open-light-128.png">
+      <img alt="AltPan Logo" src="icons/icon-open-dark-128.png" width="96">
+    </picture>
   </a>
 </p>
 
