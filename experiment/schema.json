@@ -1,68 +1,68 @@
 [
-  {
-    "namespace": "altpan",
-    "functions": [
-      {
-        "name": "getCapabilities",
-        "type": "function",
-        "async": true,
-        "parameters": [],
-        "returns": {
-          "type": "object",
-          "properties": {
-            "available": { "type": "boolean" }
-          }
-        }
-      },
-      {
-        "name": "panVisual",
-        "type": "function",
-        "async": true,
-        "parameters": [
-          {
-            "name": "options",
-            "type": "object",
-            "properties": {
-              "tabId": { "type": "integer" },
-              "deltaX": { "type": "number" },
-              "deltaY": { "type": "number" },
-              "screenDeltaX": { "type": "number" },
-              "screenDeltaY": { "type": "number" },
-              "contentDpr": { "type": "number" },
-              "phase": {
-                "type": "string",
-                "enum": ["begin", "update", "end"]
-              },
-              "screenX": { "type": "number" },
-              "screenY": { "type": "number" },
-              "forceVisual": { "type": "boolean" },
-              "debug": { "type": "boolean" }
-            },
-            "required": ["tabId", "deltaX", "deltaY"]
-          }
-        ]
-      },
-      {
-        "name": "zoomVisual",
-        "type": "function",
-        "async": true,
-        "parameters": [
-          {
-            "name": "options",
-            "type": "object",
-            "properties": {
-              "tabId": { "type": "integer" },
-              "factor": { "type": "number" },
-              "deltaY": { "type": "number" },
-              "deltaMode": { "type": "integer" },
-              "clientX": { "type": "number" },
-              "clientY": { "type": "number" },
-              "debug": { "type": "boolean" }
-            },
-            "required": ["tabId", "factor", "clientX", "clientY"]
-          }
-        ]
-      }
-    ]
-  }
+	{
+		"namespace": "altpan",
+		"functions": [
+			{
+				"name": "getCapabilities",
+				"type": "function",
+				"async": true,
+				"parameters": [],
+				"returns": {
+					"type": "object",
+					"properties": {
+						"available": { "type": "boolean" }
+					}
+				}
+			},
+			{
+				"name": "panVisual",
+				"type": "function",
+				"async": true,
+				"parameters": [
+					{
+						"name": "options",
+						"type": "object",
+						"properties": {
+							"tabId": { "type": "integer" },
+							"deltaX": { "type": "number" },
+							"deltaY": { "type": "number" },
+							"screenDeltaX": { "type": "number" },
+							"screenDeltaY": { "type": "number" },
+							"contentDpr": { "type": "number" },
+							"phase": {
+								"type": "string",
+								"enum": ["begin", "update", "end"]
+							},
+							"screenX": { "type": "number" },
+							"screenY": { "type": "number" },
+							"forceVisual": { "type": "boolean" },
+							"debug": { "type": "boolean" }
+						},
+						"required": ["tabId", "deltaX", "deltaY"]
+					}
+				]
+			},
+			{
+				"name": "zoomVisual",
+				"type": "function",
+				"async": true,
+				"parameters": [
+					{
+						"name": "options",
+						"type": "object",
+						"properties": {
+							"tabId": { "type": "integer" },
+							"factor": { "type": "number" },
+							"deltaY": { "type": "number" },
+							"deltaMode": { "type": "integer" },
+							"clientX": { "type": "number" },
+							"clientY": { "type": "number" },
+							"debug": { "type": "boolean" }
+						},
+						"required": ["tabId", "factor", "clientX", "clientY"]
+					}
+				]
+			}
+		]
+	}
 ]

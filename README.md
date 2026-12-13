@@ -28,7 +28,7 @@
   />
 </p>
 
-Built-in `window.scrollBy()` and browser autoscroll move only the layout viewport, so horizontal panning stops when a pinch-zoomed page fits the window width. AltPan scrolls inner containers in JavaScript and sends page-level visual panning and zoom to Firefox's compositor through a built-in WebExtension Experiment (`experiment_apis`). 
+Built-in `window.scrollBy()` and browser autoscroll move only the layout viewport, so horizontal panning stops when a pinch-zoomed page fits the window width. AltPan scrolls inner containers in JavaScript and sends page-level visual panning and zoom to Firefox's compositor through a built-in WebExtension Experiment (`experiment_apis`).
 
 ```mermaid
 flowchart LR
@@ -53,18 +53,18 @@ Install the extension from the repository or a release `.xpi` using one of these
 
 Click the AltPan toolbar icon to open settings or toggle the extension with the top eye button:
 
-| Setting | Default | Behavior |
-| :--- | :--- | :--- |
-| Enable AltPan | `true` | Turns panning and zoom handling on or off globally. |
-| Modifier | `None` | Key that must be held during middle-click drag. |
-| Sensitivity | `0.5x` | Drag speed multiplier. |
-| Momentum | `true` | Continues coasting after releasing the middle mouse button. |
-| Coast | `0.92` (`Normal`) | Momentum decay factor. |
-| Zoom wheel | `Off` | Modifier plus mouse wheel for cursor-centered zoom. |
-| Excluded sites | `figma.com`, `miro.com`, `maps.google.com` | Hostnames to stay inactive and `+ Site` shortcut for the active tab. |
-| Force visual pan | `false` | Skip DOM container detection. |
-| Debug log | `false` | Writes frame, target container, and pan metrics to DevTools console. |
-| APZ viewport | Live status | Whether `browser.altpan` is active. |
+| Setting          | Default                                    | Behavior                                                             |
+| :--------------- | :----------------------------------------- | :------------------------------------------------------------------- |
+| Enable AltPan    | `true`                                     | Turns panning and zoom handling on or off globally.                  |
+| Modifier         | `None`                                     | Key that must be held during middle-click drag.                      |
+| Sensitivity      | `0.5x`                                     | Drag speed multiplier.                                               |
+| Momentum         | `true`                                     | Continues coasting after releasing the middle mouse button.          |
+| Coast            | `0.92` (`Normal`)                          | Momentum decay factor.                                               |
+| Zoom wheel       | `Off`                                      | Modifier plus mouse wheel for cursor-centered zoom.                  |
+| Excluded sites   | `figma.com`, `miro.com`, `maps.google.com` | Hostnames to stay inactive and `+ Site` shortcut for the active tab. |
+| Force visual pan | `false`                                    | Skip DOM container detection.                                        |
+| Debug log        | `false`                                    | Writes frame, target container, and pan metrics to DevTools console. |
+| APZ viewport     | Live status                                | Whether `browser.altpan` is active.                                  |
 
 ## License
 
