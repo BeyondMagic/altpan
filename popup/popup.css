@@ -1,5 +1,10 @@
 @layer reset, tokens, base, components;
 
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #fdfdfd; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #141414; }
+:root.fade { transition: --bg 0.5s ease, --ink 0.5s ease; }
+@media (prefers-reduced-motion: reduce) { :root.fade { transition: none; } }
+
 @font-face {
   font-family: "Allo";
   src: url("fonts/AlloVariable.woff2") format("woff2");
@@ -14,15 +19,15 @@
 
 @layer tokens {
   :root {
-    --purple: #5233ff;
-    --pink: #ff64c8;
-    --white: #fff;
-    --canvas: #fdfdfd;
-    --hair: rgb(255 100 200 / 12%);
-    --pink-05: rgb(255 100 200 / 0.05);
-    --pink-15: rgb(255 100 200 / 0.15);
-    --pink-40: rgb(255 100 200 / 0.4);
-    --purple-25: rgb(82 51 255 / 0.25);
+    --bg: #fdfdfd;
+    --ink: #141414;
+    --surface: #fff;
+    --hair: color-mix(in srgb, var(--ink) 16%, transparent);
+    --field-edge: color-mix(in srgb, var(--ink) 22%, transparent);
+    --tint-05: color-mix(in srgb, var(--ink) 5%, transparent);
+    --tint-15: color-mix(in srgb, var(--ink) 10%, transparent);
+    --tint-40: color-mix(in srgb, var(--ink) 40%, transparent);
+    --tint-25: color-mix(in srgb, var(--ink) 25%, transparent);
     --font: "Allo", ui-rounded, "Nunito", system-ui, sans-serif;
     --ease-snap: cubic-bezier(0.3, 1.4, 0.5, 1);
   }
@@ -30,28 +35,26 @@
 
 @layer base {
   :root::selection {
-    background-color: var(--purple);
-    color: var(--white);
+    background-color: var(--ink);
+    color: var(--bg);
   }
 
-  html { color-scheme: light; }
+  html { color-scheme: light dark; }
+  html.dark { color-scheme: dark; }
+  html.dark { --hair: color-mix(in srgb, var(--ink) 20%, transparent); --field-edge: color-mix(in srgb, var(--ink) 28%, transparent); }
   body {
     inline-size: 360px;
     padding: 16px;
     display: grid;
     gap: 12px;
     font: 700 14px/1.2 var(--font);
-    color: var(--purple);
-    background: url("img/stars.svg") 0 0 / 40px 40px, #fdfdfd;
-    animation: drift 60s linear infinite;
+    color: var(--ink);
+    background: var(--bg);
   }
   @keyframes drift {
-    to { background-position: 400px 400px, 0 0; }
+    to { background-position: 22px 0; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    body { animation: none; }
-  }
-  :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 }
 
 @layer components {
@@ -69,12 +72,12 @@
   }
   .eye:active { transform: scale(0.94); }
   .eye input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-  .eye:has(:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; }
+  .eye:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
   .eye svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
   .eye svg * { transform-box: fill-box; transform-origin: center; }
 
-  .eye .spark { fill: var(--pink); fill-opacity: 0.25; transition: transform 0.4s var(--ease-snap), fill-opacity 0.3s; }
-  .eye .lid, .eye .iris { fill: var(--purple); }
+  .eye .spark { fill: var(--ink); fill-opacity: 0.25; transition: transform 0.4s var(--ease-snap), fill-opacity 0.3s; }
+  .eye .lid, .eye .iris { fill: var(--ink); }
   .eye .iris { transition: transform 0.35s var(--ease-snap), opacity 0.2s; }
   .eye .lid { transition: transform 0.35s var(--ease-snap), opacity 0.2s 0.1s; }
 
@@ -94,13 +97,13 @@
     padding-block-end: 4px;
     background: none;
     border: 0;
-    border-block-end: 4px solid var(--pink-15);
-    color: var(--pink-40);
+    border-block-end: 4px solid var(--tint-15);
+    color: var(--tint-40);
     cursor: pointer;
     transition: color 0.15s, border-color 0.15s;
   }
-  .tab.active { color: var(--purple); border-color: var(--purple); }
-  .tab:not(.active):hover { color: var(--pink); }
+  .tab.active { color: var(--ink); border-color: var(--ink); }
+  .tab:not(.active):hover { color: color-mix(in srgb, var(--ink) 70%, transparent); }
 
   /* ---- panels / cards ---- */
   .panel { display: grid; gap: 12px; }
@@ -109,7 +112,7 @@
     display: grid;
     gap: 10px;
     padding: 12px;
-    background: rgb(253 253 253 / 0.8);
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
     border: 1.5px solid var(--hair);
     border-radius: 14px;
   }
@@ -119,8 +122,16 @@
   label { cursor: pointer; }
 
   #panels { transition: opacity 0.25s; }
-  body:not(.on) #panels { opacity: 0.4; pointer-events: none; }
-  body:not(.on) .card { background: var(--pink-05); }
+  body:not(.on) #panels { opacity: 0.6; pointer-events: none; }
+  body:not(.on) .card {
+    border-radius: 0;
+    background:
+      linear-gradient(135deg, var(--tint-05) 25%, transparent 25% 50%, var(--tint-05) 50% 75%, transparent 75%) 0 0 / 22px 22px;
+    animation: drift 3s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body:not(.on) .card { animation: none; }
+  }
 
   .nested { display: grid; gap: 10px; transition: opacity 0.2s; }
   .nested.disabled { opacity: 0.35; pointer-events: none; }
@@ -131,8 +142,8 @@
   .switch span {
     position: absolute; inset: 0;
     border-radius: 14px;
-    background: var(--pink-15);
-    border: 2px solid var(--pink-40);
+    background: var(--tint-15);
+    border: 2px solid var(--tint-40);
     transition: background 0.2s, border-color 0.2s;
     pointer-events: none;
   }
@@ -142,12 +153,12 @@
     inset-block-start: 2px; inset-inline-start: 2px;
     inline-size: 20px; block-size: 20px;
     border-radius: 50%;
-    background: var(--pink);
+    background: var(--ink);
     transition: transform 0.25s var(--ease-snap), background 0.2s;
   }
-  .switch input:checked + span { background: var(--purple); border-color: var(--purple); }
-  .switch input:checked + span::after { transform: translateX(20px); background: var(--white); }
-  .switch:has(:focus-visible) { outline: 2px solid var(--purple); outline-offset: 2px; border-radius: 14px; }
+  .switch input:checked + span { background: var(--ink); border-color: var(--ink); }
+  .switch input:checked + span::after { transform: translateX(20px); background: var(--bg); }
+  .switch:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 14px; }
 
   /* ---- slider ---- */
   input[type="range"] {
@@ -156,8 +167,8 @@
     inline-size: 100%;
     block-size: 24px;
     background:
-      linear-gradient(var(--purple), var(--purple)) 0 50% / var(--p) 6px no-repeat,
-      linear-gradient(var(--pink-15), var(--pink-15)) 0 50% / 100% 6px no-repeat;
+      linear-gradient(var(--ink), var(--ink)) 0 50% / var(--p) 6px no-repeat,
+      linear-gradient(var(--tint-15), var(--tint-15)) 0 50% / 100% 6px no-repeat;
     border-radius: 3px;
     cursor: pointer;
   }
@@ -166,11 +177,11 @@
   input[type="range"]::-moz-range-progress { background: none; }
   input[type="range"]::-webkit-slider-thumb {
     appearance: none; inline-size: 24px; block-size: 24px; border-radius: 50%;
-    background: var(--white); border: 3px solid var(--purple);
+    background: var(--surface); border: 3px solid var(--ink);
   }
   input[type="range"]::-moz-range-thumb {
     inline-size: 18px; block-size: 18px; border-radius: 50%;
-    background: var(--white); border: 3px solid var(--purple);
+    background: var(--surface); border: 3px solid var(--ink);
   }
   input[type="range"]:active::-moz-range-thumb { transform: scale(1.1); }
 
@@ -181,53 +192,53 @@
     inline-size: 100%; block-size: 36px;
     display: flex; justify-content: space-between; align-items: center;
     padding-inline: 12px;
-    background: var(--white);
-    border: 1.5px solid var(--hair);
+    background: var(--surface);
+    border: 1.5px solid var(--field-edge);
     border-radius: 10px;
     cursor: pointer;
   }
   .dd-chevron {
     inline-size: 7px; block-size: 7px;
-    border: solid var(--purple); border-width: 0 2px 2px 0;
+    border: solid var(--ink); border-width: 0 2px 2px 0;
     transform: translateY(-2px) rotate(45deg);
-    transition: transform 0.2s var(--ease-snap);
+    transition: transform 0.1s var(--ease-snap);
   }
   .dd.open .dd-chevron { transform: translateY(1px) rotate(-135deg); }
   .dd-list {
     position: absolute; inset-inline: 0; inset-block-start: calc(100% + 4px); z-index: 10;
     list-style: none; padding: 4px;
-    background: var(--white);
-    border: 1.5px solid var(--pink-40);
+    background: var(--surface);
+    border: 1.5px solid var(--tint-40);
     border-radius: 10px;
   }
   .dd-list[hidden] { display: none; }
   .dd-option { padding: 8px; border-radius: 6px; cursor: pointer; }
-  .dd-option.active { background: var(--pink-15); }
-  .dd-option[aria-selected="true"] { background: var(--purple); color: var(--white); }
+  .dd-option.active { background: var(--tint-15); }
+  .dd-option[aria-selected="true"] { background: var(--ink); color: var(--bg); }
 
   /* ---- misc controls ---- */
   .pill {
     block-size: 32px; padding-inline: 16px;
-    background: var(--white);
-    border: 1.5px solid rgb(82 51 255 / 0.05);
+    background: var(--surface);
+    border: 1.5px solid var(--tint-05);
     border-radius: 16px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
   }
-  .pill:hover { background: var(--purple); color: var(--white); }
+  .pill:hover { background: var(--ink); color: var(--bg); }
 
   textarea {
     inline-size: 100%; resize: none;
     padding: 10px 12px;
     font-weight: 500;
-    background: rgb(82 51 255 / 0.05);
+    background: var(--tint-05);
     border: 0; border-radius: 10px;
   }
-  textarea::placeholder { color: var(--purple-25); }
+  textarea::placeholder { color: var(--tint-25); }
 
   .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 13px; }
-  .status svg { inline-size: 16px; block-size: 16px; fill: var(--purple); }
-  .status.off svg { fill: var(--pink-40); }
-  #experiment-help { font: 500 12px var(--font); color: var(--purple); background: rgb(82 51 255 / 0.05); padding: 8px; border-radius: 8px; }
+  .status svg { inline-size: 16px; block-size: 16px; fill: var(--ink); }
+  .status.off svg { fill: var(--tint-40); }
+  #experiment-help { font: 500 12px var(--font); color: var(--ink); background: var(--tint-05); padding: 8px; border-radius: 8px; }
   #experiment-help[hidden] { display: none; }
 }

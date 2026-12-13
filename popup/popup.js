@@ -98,9 +98,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function setToolbarIcon(enabled) {
-    const prefix = enabled ? "icon" : "icon-off";
+    const tone = document.documentElement.classList.contains("dark") ? "light" : "dark";
     const path = {};
-    for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/${prefix}-${size}.png`);
+    for (const size of [16, 32, 48, 96]) path[size] = browser.runtime.getURL(`icons/icon-${enabled ? "open" : "closed"}-${tone}-${size}.png`);
     try { browser.action.setIcon({ path }); } catch {}
   }
 
