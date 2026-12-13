@@ -6,14 +6,6 @@ const ROOT = resolve(import.meta.dir, "..")
 const DIST = resolve(ROOT, "dist")
 
 /**
- * Resolve the content script entry (supports the legacy root file during migration).
- */
-function contentEntry() {
-	const modular = resolve(ROOT, "src/content/index.js")
-	return existsSync(modular) ? modular : resolve(ROOT, "content.js")
-}
-
-/**
  * Run a single Bun.build bundle step and throw on build errors.
  * @param {import("bun").BuildConfig} config
  */
@@ -43,7 +35,7 @@ export async function build() {
 			format: "esm",
 		}),
 		bundle({
-			entrypoints: [contentEntry()],
+			entrypoints: [resolve(ROOT, "src/content/index.js")],
 			outdir: DIST,
 			naming: "content.js",
 			format: "iife",
