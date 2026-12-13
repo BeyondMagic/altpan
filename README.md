@@ -47,7 +47,20 @@ Install the extension from the repository or a release `.xpi` using one of these
 1. Run `make install` from the repository root to package and copy `altpan.xpi` into your a Nightly profile (if it exists).
 2. Open `about:addons`, click the gear icon, pick "Install Add-on From File...", and choose `altpan.xpi`.
 3. Copy `altpan.xpi` to `~/.config/mozilla/firefox/<profile>/extensions/altpan@terra.local.xpi`.
-4. Open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on...", and pick `manifest.json` for temporary testing.
+4. Run `bun run build`, open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on...", and pick `dist/manifest.json` for temporary testing.
+
+## Development
+
+Source modules live under `src/` (`shared`, `background`, `popup`, `content`) and are bundled into `dist/` with Bun:
+
+```sh
+bun install       # install dev tools (Biome, TypeScript, happy-dom)
+bun run build     # bundle the extension into dist/
+bun run dev       # rebuild dist/ automatically on change
+bun run check     # lint, format check (Biome), and JSDoc type-check (tsc)
+bun test          # run unit, DOM, and build smoke tests
+make install      # build, package altpan.xpi, and install to Nightly profile
+```
 
 ## Configuration
 
