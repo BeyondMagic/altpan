@@ -3,3 +3,6 @@ __pycache__/
 *.xpi
 reference/
 
+
+dist/
+node_modules/
