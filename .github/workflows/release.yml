@@ -5,12 +5,13 @@ on:
     branches:
       - master
     paths:
-      - "background.js"
-      - "content.js"
+      - "src/**"
       - "manifest.json"
       - "experiment/**"
       - "icons/**"
-      - "popup/**"
+      - "scripts/build.js"
+      - "package.json"
+      - "bun.lock"
   workflow_dispatch:
     inputs:
       version:
@@ -26,7 +27,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    if: |
+      github.actor != 'github-actions[bot]' &&
+      !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint and type-check
+        run: bun run check
+
+      - name: Run tests
+        run: bun test
+
+      - name: Build extension
+        run: bun run build
+
   release:
+    needs: check
     if: |
       github.actor != 'github-actions[bot]' &&
       !contains(github.event.head_commit.message, '[skip ci]')
@@ -39,10 +65,16 @@ jobs:
           fetch-tags: true
           token: ${{ github.token }}
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
       - name: Determine release version and notes
         id: meta
@@ -56,7 +88,7 @@ jobs:
             --notes-out release_notes.md \
             --github-output "$GITHUB_OUTPUT"
 
-      - name: Sync version into manifest.json and popup.html
+      - name: Sync version into manifest.json and popup HTML
         run: |
           python3 scripts/release.py sync-version --version "${{ steps.meta.outputs.version }}"
 
@@ -67,7 +99,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add manifest.json popup/popup.html
+          git add manifest.json src/popup/index.html
           if ! git diff --staged --quiet; then
             git commit -m "chore(release): $TAG [skip ci]"
             if ! git push origin master; then
@@ -79,10 +111,10 @@ jobs:
           git tag -f "$TAG"
           git push origin "$TAG" --force
 
-      - name: Package extension
+      - name: Build and package extension
         run: |
-          mkdir -p dist
-          zip -r dist/altpan.xpi manifest.json background.js content.js experiment/ popup/ icons/
+          bun run build
+          (cd dist && zip -r ../altpan.xpi .)
 
       - name: Create GitHub Release
         env:
@@ -91,11 +123,11 @@ jobs:
           TAG="${{ steps.meta.outputs.version }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
-              dist/altpan.xpi \
+              altpan.xpi \
               --clobber
           else
             gh release create "$TAG" \
-              dist/altpan.xpi \
+              altpan.xpi \
               --title "$TAG" \
               --notes-file release_notes.md
           fi
