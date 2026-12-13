@@ -20,10 +20,10 @@
     <h1>AltPan</h1>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Settings">
+  <div class="tabs" role="tablist" aria-label="Settings">
     <button type="button" class="tab active" role="tab" id="tab-basic" aria-selected="true" aria-controls="panel-basic">Basic</button>
     <button type="button" class="tab" role="tab" id="tab-advanced" aria-selected="false" aria-controls="panel-advanced" tabindex="-1">Advanced</button>
-  </nav>
+  </div>
 
   <main class="panels" id="panels">
     <div class="panel" id="panel-basic" role="tabpanel" aria-labelledby="tab-basic">
@@ -103,7 +103,7 @@
     </div>
   </main>
 
-  <script src="theme.js"></script>
-  <script src="popup.js"></script>
+  
+  <script type="module" src="popup.js"></script>
 </body>
 </html>
