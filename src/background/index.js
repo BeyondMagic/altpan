@@ -34,8 +34,8 @@ b.storage.onChanged.addListener((changes) => {
 b.runtime.onMessage.addListener(handleMessage)
 
 if (b.theme?.onUpdated) {
-	b.theme.onUpdated.addListener(({ theme }) => syncIconTone(theme))
 	b.theme.onUpdated.addListener(syncPopupFrame)
+	b.theme.onUpdated.addListener(({ theme }) => syncIconTone(theme))
 	b.theme.getCurrent().then((theme) => {
 		syncIconTone(theme)
 		syncPopupFrame({ theme })

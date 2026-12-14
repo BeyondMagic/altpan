@@ -32,7 +32,7 @@ export async function build() {
 			entrypoints: [resolve(ROOT, "src/background/index.js")],
 			outdir: DIST,
 			naming: "background.js",
-			format: "esm",
+			format: "iife",
 		}),
 		bundle({
 			entrypoints: [resolve(ROOT, "src/content/index.js")],
