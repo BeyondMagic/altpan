@@ -51,6 +51,12 @@ export function alreadyApplied(theme, f) {
 function applyFrame(theme, windowId, f, border) {
 	const b = getBrowser()
 	if (!b) return
+	const altpan = /** @type {any} */ (b).altpan
+	if (typeof altpan?.syncPopupPanel === "function") {
+		altpan
+			.syncPopupPanel({ popup: f.popup, popupText: f.popup_text, popupBorder: border })
+			.catch(() => {})
+	}
 	const next = {
 		...theme,
 		colors: { ...theme.colors, popup: f.popup, popup_text: f.popup_text, popup_border: border },

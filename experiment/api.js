@@ -346,6 +346,79 @@ function unregisterActor() {
 	actorRegistered = false
 }
 
+const PANEL_STYLE_VARS = [
+	"--panel-background",
+	"--arrowpanel-background",
+	"--panel-border-color",
+	"--arrowpanel-border-color",
+	"--panel-color",
+	"--arrowpanel-color",
+]
+
+const cleanedPanels = new WeakSet()
+
+function syncOpenPopupPanels(extension, { popup, popupText, popupBorder }) {
+	const baseSpec = extension?.baseURI?.spec
+	if (!baseSpec) return { ok: false, updated: 0 }
+
+	let updated = 0
+	for (const win of Services.wm.getEnumerator("navigator:browser")) {
+		const doc = win?.document
+		if (!doc) continue
+
+		for (const browser of doc.querySelectorAll("panel browser")) {
+			const spec = browser.currentURI?.spec || browser.getAttribute("src") || ""
+			if (!spec.startsWith(baseSpec)) continue
+
+			const panel = browser.closest("panel")
+			if (!panel) continue
+
+			const contentEl = panel.shadowRoot?.querySelector(".panel-arrowcontent, [part='content']")
+			const targets = contentEl ? [panel, contentEl] : [panel]
+			for (const el of targets) {
+				el.style.setProperty("--panel-background", popup, "important")
+				el.style.setProperty("--arrowpanel-background", popup, "important")
+				el.style.setProperty("--panel-border-color", popupBorder, "important")
+				el.style.setProperty("--arrowpanel-border-color", popupBorder, "important")
+				if (popupText) {
+					el.style.setProperty("--panel-color", popupText, "important")
+					el.style.setProperty("--arrowpanel-color", popupText, "important")
+				}
+			}
+
+			if (contentEl) {
+				contentEl.style.setProperty("background-color", popup, "important")
+				contentEl.style.setProperty("border-color", popupBorder, "important")
+			}
+
+			if (!cleanedPanels.has(panel)) {
+				cleanedPanels.add(panel)
+				panel.addEventListener(
+					"popuphidden",
+					() => {
+						cleanedPanels.delete(panel)
+						for (const prop of PANEL_STYLE_VARS) {
+							panel.style.removeProperty(prop)
+							contentEl?.style.removeProperty(prop)
+						}
+						if (contentEl) {
+							contentEl.style.removeProperty("background-color")
+							contentEl.style.removeProperty("border-color")
+						}
+					},
+					{ once: true },
+				)
+			}
+
+			panel.getBoundingClientRect()
+			updated += 1
+		}
+	}
+
+	return { ok: true, updated }
+}
+
+// biome-ignore lint/correctness/noUnusedVariables: global required by Firefox experiment_apis
 var altpan = class extends ExtensionCommon.ExtensionAPI {
 	getAPI(context) {
 		const { extension } = context
@@ -495,6 +568,15 @@ var altpan = class extends ExtensionCommon.ExtensionAPI {
 						})
 					} catch (err) {
 						console.error("[AltPan Experiment] zoomVisual failed:", err)
+						return { ok: false, error: String(err) }
+					}
+				},
+
+				async syncPopupPanel({ popup, popupText, popupBorder }) {
+					try {
+						return syncOpenPopupPanels(extension, { popup, popupText, popupBorder })
+					} catch (err) {
+						console.error("[AltPan Experiment] syncPopupPanel failed:", err)
 						return { ok: false, error: String(err) }
 					}
 				},

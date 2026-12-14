@@ -62,6 +62,23 @@
 						"required": ["tabId", "factor", "clientX", "clientY"]
 					}
 				]
+			},
+			{
+				"name": "syncPopupPanel",
+				"type": "function",
+				"async": true,
+				"parameters": [
+					{
+						"name": "options",
+						"type": "object",
+						"properties": {
+							"popup": { "type": "string" },
+							"popupText": { "type": "string" },
+							"popupBorder": { "type": "string" }
+						},
+						"required": ["popup", "popupBorder"]
+					}
+				]
 			}
 		]
 	}

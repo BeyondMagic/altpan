@@ -1,5 +1,5 @@
 import { getBrowser } from "../shared/browser.js"
-import { contrastRatio, isDark, parseColor } from "../shared/color.js"
+import { contrastRatio, isDark, parseColor, toRgbaString } from "../shared/color.js"
 
 const MIN_TEXT_CONTRAST = 4.5
 
@@ -22,9 +22,10 @@ export function applyTheme(theme, root = document.documentElement) {
 
 	const dark = isDark(bg)
 	let inkCss = cssOf(c?.toolbar_text || c?.tab_text || c?.bookmark_text || c?.popup_text)
-	const ink = parseColor(inkCss)
+	let ink = parseColor(inkCss)
 	if (!inkCss || !ink || contrastRatio(bg, ink) < MIN_TEXT_CONTRAST) {
 		inkCss = dark ? "#fdfdfd" : "#141414"
+		ink = dark ? [253, 253, 253] : [20, 20, 20]
 	}
 
 	root.style.setProperty("--bg", bgCss)
@@ -34,6 +35,17 @@ export function applyTheme(theme, root = document.documentElement) {
 		`color-mix(in srgb, var(--bg) 90%, ${dark ? "var(--ink)" : "#fff"} 10%)`,
 	)
 	root.classList.toggle("dark", dark)
+
+	const altpan = /** @type {any} */ (getBrowser())?.altpan
+	if (typeof altpan?.syncPopupPanel === "function") {
+		altpan
+			.syncPopupPanel({
+				popup: bgCss,
+				popupText: inkCss,
+				popupBorder: toRgbaString(ink, 0.2),
+			})
+			.catch(() => {})
+	}
 }
 
 /** @param {unknown} v */
