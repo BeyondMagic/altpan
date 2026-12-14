@@ -1,18 +1,29 @@
 import { getBrowser } from "../shared/browser.js"
-import { parseColor, toRgbaString, toRgbString } from "../shared/color.js"
+import { contrastRatio, isDark, parseColor, toRgbaString, toRgbString } from "../shared/color.js"
 
 /** How long to wait before the second, repaint-forcing pass. Lower = quicker frame repaint. */
 export const SECOND_PASS_DELAY_MS = 100
 
+const MIN_TEXT_CONTRAST = 4.5
+
+/** @type {import("../shared/color.js").Rgb} */
+const LIGHT_INK = [253, 253, 253]
+/** @type {import("../shared/color.js").Rgb} */
+const DARK_INK = [20, 20, 20]
+
 /**
  * Popup frame colours derived from the toolbar colours of a theme.
+ * Falls back to high-contrast ink when `toolbar_text` is absent or has the wrong polarity.
  * @param {browser._manifest.ThemeType | undefined} theme
  */
 export function frameColors(theme) {
 	const c = /** @type {Record<string, unknown> | undefined} */ (theme?.colors)
-	const bg = parseColor(c?.toolbar ?? c?.frame)
-	const fg = parseColor(c?.toolbar_text ?? c?.tab_text)
-	if (!bg || !fg) return null
+	const bg = parseColor(c?.toolbar || c?.frame)
+	if (!bg) return null
+	let fg = parseColor(c?.toolbar_text || c?.tab_text || c?.bookmark_text || c?.popup_text)
+	if (!fg || contrastRatio(bg, fg) < MIN_TEXT_CONTRAST) {
+		fg = isDark(bg) ? LIGHT_INK : DARK_INK
+	}
 	return {
 		popup: toRgbString(bg),
 		popup_text: toRgbString(fg),

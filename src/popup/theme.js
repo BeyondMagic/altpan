@@ -10,8 +10,9 @@ const MIN_TEXT_CONTRAST = 4.5
  */
 export function applyTheme(theme, root = document.documentElement) {
 	const c = /** @type {Record<string, unknown> | undefined} */ (theme?.colors)
-	const bgCss = /** @type {string | null} */ (cssOf(c?.toolbar ?? c?.frame))
-	const bg = parseColor(c?.toolbar ?? c?.frame)
+	const bgRaw = c?.toolbar || c?.frame
+	const bgCss = /** @type {string | null} */ (cssOf(bgRaw))
+	const bg = parseColor(bgRaw)
 
 	if (!bg || !bgCss) {
 		for (const p of ["--bg", "--ink", "--surface"]) root.style.removeProperty(p)
@@ -20,7 +21,7 @@ export function applyTheme(theme, root = document.documentElement) {
 	}
 
 	const dark = isDark(bg)
-	let inkCss = cssOf(c?.toolbar_text ?? c?.tab_text ?? c?.bookmark_text ?? c?.popup_text)
+	let inkCss = cssOf(c?.toolbar_text || c?.tab_text || c?.bookmark_text || c?.popup_text)
 	const ink = parseColor(inkCss)
 	if (!inkCss || !ink || contrastRatio(bg, ink) < MIN_TEXT_CONTRAST) {
 		inkCss = dark ? "#fdfdfd" : "#141414"
